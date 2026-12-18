@@ -1,48 +1,283 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OMR V3 - المعايرة التلقائية التجريبية</title><style>
-*{box-sizing:border-box}body{margin:0;background:#eef6f2;color:#153d34;font:16px Tahoma,Arial,sans-serif;line-height:1.7}.wrap{max-width:780px;margin:auto;padding:14px}h1{font-size:22px;margin:10px 0}.card{background:#fff;border:1px solid #c9ded5;border-radius:17px;padding:15px;margin:14px 0;box-shadow:0 2px 8px #203b3010}button,input{font:inherit}button{border:0;border-radius:11px;padding:12px;background:#16765c;color:white;font-weight:bold;cursor:pointer;margin:4px 2px}button:disabled{opacity:.45}button.secondary{background:#516c78}button.warn{background:#946b17}video,canvas{display:block;max-width:100%;width:100%;border-radius:12px;background:#e4ebe8}.msg{padding:10px;border-radius:10px;background:#e4f3eb;white-space:pre-wrap;overflow-wrap:anywhere}small{display:block;color:#536b61}.actions{display:flex;flex-wrap:wrap;gap:3px}.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.res{background:#f0f5f2;border-radius:9px;padding:8px}.res select{width:100%;font-size:18px;padding:7px;border:1px solid #9ab5a8;border-radius:8px}.badge{background:#fff0ce;padding:10px;border-radius:10px}.hidden{display:none}button:focus-visible,select:focus-visible{outline:3px solid #e5af38}#photo{touch-action:manipulation}@media(max-width:380px){.results{grid-template-columns:1fr}}
-</style></head><body><div class="wrap"><h1>📷 الماسح التجريبي OMR V3</h1><p class="badge">معايرة زوايا الورقة تلقائياً مع مسار يدوي احتياطي. لا يُحسب أي نجاح تصحيح رسمي ولا تُرسل بيانات إلى Google Sheets.</p>
-<section class="card"><h2>1. الكاميرا والصورة</h2><div class="actions"><button id="start">تشغيل الكاميرا</button><button id="stop" class="secondary">إيقافها</button><button id="snap">التقاط الورقة</button><button id="sound" class="secondary">تجربة بيب بيب</button></div><video id="video" playsinline autoplay muted></video><p id="cameraStatus" class="msg">الكاميرا متوقفة.</p><label>أو اختر صورة من جهازك: <input id="upload" type="file" accept="image/*"></label><p>آخر QR: <strong id="qr">لم يُقرأ بعد</strong></p></section>
-<section class="card"><h2>2. تحديد الورقة</h2><small>التقط الورقة كاملة مع العلامات السوداء الأربع، ثم اضغط «اكتشاف تلقائي». إذا فشل، اضغط «تحديد العلامات يدوياً» والمس مركز كل مربع أسود بالترتيب: أعلى يسار، أعلى يمين، أسفل يسار، أسفل يمين.</small><div class="actions"><button id="auto">اكتشاف الزوايا تلقائياً</button><button id="manual" class="secondary">تحديد العلامات يدوياً</button><button id="rectify" class="warn" disabled>تصحيح منظور الورقة</button></div><p id="cornerStatus" class="msg">لم تُلتقط صورة بعد.</p><canvas id="photo" width="600" height="800" aria-label="الصورة الملتقطة، اضغط لتحديد العلامات"></canvas></section>
-<section class="card"><h2>3. قراءة الدوائر</h2><small>بعد تصحيح المنظور اضغط «تحديد الشبكة تلقائياً». إذا فشلت، اختر «معايرة الدوائر يدوياً» وحدد مراكز Q1-A ثم Q1-D ثم Q10-A ثم Q10-D على الصورة المصححة.</small><div class="actions"><button id="grid" disabled>تحديد الشبكة تلقائياً وتحليلها</button><button id="manualGrid" class="secondary" disabled>معايرة الدوائر يدوياً</button><button id="analyze" disabled>تحليل 40 دائرة</button></div><p id="gridStatus" class="msg">بانتظار تصحيح منظور الورقة.</p><canvas id="aligned" width="630" height="891" aria-label="الورقة بعد تصحيح المنظور"></canvas></section>
-<section class="card"><h2>4. النتائج للمراجعة البشرية</h2><div id="results" class="results"><p>لا توجد قراءة بعد.</p></div><p id="summary" class="msg">لا توجد نتائج محفوظة.</p><button id="export" disabled>تنزيل CSV تجريبي</button><small>الأجوبة يمكن تعديلها يدوياً. هذه النتائج لا تتضمن هوية طالب ولا درجات ولا مزامنة.</small></section></div>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMR V3 - نسخة إصلاح المعايرة واستيراد الصور</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef6f2;color:#153d34;font:16px Tahoma,Arial,sans-serif;line-height:1.7}.wrap{max-width:780px;margin:auto;padding:14px}h1{font-size:22px;margin:10px 0}.card{background:#fff;border:1px solid #c9ded5;border-radius:17px;padding:15px;margin:14px 0;box-shadow:0 2px 8px #203b3010}button,input{font:inherit}button{border:0;border-radius:11px;padding:12px;background:#16765c;color:white;font-weight:bold;cursor:pointer;margin:4px 2px}button:disabled{opacity:.45}button.secondary{background:#516c78}button.warn{background:#946b17}video,canvas{display:block;max-width:100%;width:100%;border-radius:12px;background:#e4ebe8}.msg{padding:10px;border-radius:10px;background:#e4f3eb;white-space:pre-wrap;overflow-wrap:anywhere}.badge{background:#fff0ce;padding:10px;border-radius:10px}small{display:block;color:#536b61}.actions{display:flex;flex-wrap:wrap;gap:3px}.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.res{background:#f0f5f2;border-radius:9px;padding:8px}.res select{width:100%;font-size:18px;padding:7px;border:1px solid #9ab5a8;border-radius:8px}.hidden{display:none}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e5af38}#photo,#aligned{touch-action:manipulation}input[type=file]{max-width:100%}@media(max-width:380px){.results{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>📷 الماسح التجريبي OMR V3 - نسخة محسّنة</h1>
+<p class="badge">للتجربة والمراجعة فقط. لا تُعتمد درجات ولا تُرسل معلومات الطلبة إلى Google Sheets. افحص المواقع الحمراء والقراءات بنفسك.</p>
+<section class="card"><h2>1. الكاميرا أو الصورة المحفوظة</h2>
+<div class="actions"><button id="start" type="button">تشغيل الكاميرا</button><button id="stop" type="button" class="secondary">إيقافها</button><button id="snap" type="button">التقاط الورقة</button><button id="sound" type="button" class="secondary">تجربة بيب بيب</button></div>
+<video id="video" playsinline autoplay muted></video><p id="cameraStatus" class="msg">الكاميرا متوقفة.</p>
+<label for="upload">أو اختر صورة من جهازك:</label> <input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/*">
+<p>آخر QR: <strong id="qr">لم يُقرأ بعد</strong></p></section>
+<section class="card"><h2>2. تحديد الورقة</h2>
+<small>اختر الصورة بحيث تظهر الورقة كاملة. جرّب الاكتشاف التلقائي أولاً. إذا لم تنطبق الإشارات على المربعات السوداء الأربعة، اختر التحديد اليدوي بالترتيب: أعلى يسار، أعلى يمين، أسفل يسار، أسفل يمين.</small>
+<div class="actions"><button id="auto" type="button">اكتشاف الزوايا تلقائياً</button><button id="manual" type="button" class="secondary">تحديد العلامات يدوياً</button><button id="rectify" type="button" class="warn" disabled>تصحيح منظور الورقة</button></div>
+<p id="cornerStatus" class="msg">اختر صورة أو التقط ورقة أولاً.</p><canvas id="photo" width="600" height="800" aria-label="الصورة الأصلية لتحديد زوايا الورقة"></canvas></section>
+<section class="card"><h2>3. قراءة الدوائر</h2>
+<small>تأكد أولاً أن الورقة المصححة كاملة، ثم جرّب تحديد الشبكة تلقائياً. إن لم تقع الدوائر الحمراء على المراكز، استخدم معايرة الدوائر يدوياً: Q1-A ثم Q1-D ثم Q10-A ثم Q10-D.</small>
+<div class="actions"><button id="grid" type="button" disabled>تحديد الشبكة تلقائياً</button><button id="manualGrid" type="button" class="secondary" disabled>معايرة الدوائر يدوياً</button><button id="analyze" type="button" disabled>تحليل 40 دائرة</button></div>
+<p id="gridStatus" class="msg">بانتظار تصحيح منظور الورقة.</p><canvas id="aligned" width="630" height="891" aria-label="الصورة المصححة ومعايرة الدوائر"></canvas></section>
+<section class="card"><h2>4. النتائج للمراجعة البشرية</h2><div id="results" class="results"><p>لا توجد قراءة بعد.</p></div>
+<p id="summary" class="msg">لا توجد نتائج محفوظة.</p><button id="export" type="button" disabled>تنزيل CSV تجريبي</button>
+<small>يمكن مراجعة الإجابات وتعديلها يدوياً قبل تنزيل الملف. لا يوجد حساب درجات أو حفظ على الخادم حالياً.</small></section>
+</div>
 <script>
-(()=>{'use strict';const $=id=>document.getElementById(id),pc=$('photo'),ac=$('aligned'),pctx=pc.getContext('2d',{willReadFrequently:true}),actx=ac.getContext('2d',{willReadFrequently:true});let stream=null,detector=null,timer=null,scanBusy=false,lastQr='',photoReady=false,corners=[],cornerManual=false,rectified=false,gridManual=false,gridPts=[],centers=null,answers=[];const statuses={corner:$('cornerStatus'),grid:$('gridStatus')};function msg(id,text){$(id).textContent=text}function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();[0,.19].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.17,c.currentTime+t+.01);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.12);o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.13)});setTimeout(()=>c.close(),800)}catch(e){}}
-$('sound').addEventListener('click',beep);async function readQR(source){if(!detector||scanBusy)return;scanBusy=true;try{const found=await detector.detect(source);for(const item of found){if(item.rawValue?.startsWith('OMR1|')&&item.rawValue!==lastQr){lastQr=item.rawValue; // Display exam ID only, not a full student token
-const parts=lastQr.split('|');$('qr').textContent='OMR1 | الامتحان: '+(parts[1]||'?');beep();break}}}catch(e){}finally{scanBusy=false}}
-$('start').addEventListener('click',async()=>{try{if(stream)return;if(!navigator.mediaDevices?.getUserMedia)throw Error('المتصفح لا يدعم الكاميرا هنا');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});$('video').srcObject=stream;await $('video').play();msg('cameraStatus','الكاميرا تعمل. أبقِ الورقة كاملة داخل الصورة.');if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}}if(!detector)msg('cameraStatus','الكاميرا تعمل. قراءة QR المباشرة غير متاحة بهذا المتصفح.');timer=setInterval(()=>{if($('video').readyState>=2)readQR($('video'))},600)}catch(e){msg('cameraStatus','تعذر تشغيل الكاميرا: '+e.message)}});
-$('stop').addEventListener('click',()=>{if(timer)clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;msg('cameraStatus','الكاميرا متوقفة.')});
-function resetImage(){corners=[];cornerManual=false;rectified=false;centers=null;gridPts=[];gridManual=false;answers=[];$('rectify').disabled=true;$('grid').disabled=true;$('manualGrid').disabled=true;$('analyze').disabled=true;$('export').disabled=true;$('results').textContent='لا توجد قراءة بعد.';msg('summary','لا توجد نتائج محفوظة.');msg('gridStatus','بانتظار تصحيح منظور الورقة.')}
-function drawSource(source,w,h){const maxw=900,maxh=1250,scale=Math.min(1,maxw/w,maxh/h);pc.width=Math.max(1,Math.round(w*scale));pc.height=Math.max(1,Math.round(h*scale));pctx.drawImage(source,0,0,pc.width,pc.height);resetImage();photoReady=true;storedPhoto=pctx.getImageData(0,0,pc.width,pc.height);msg('cornerStatus','تم التقاط الصورة. جرّب اكتشاف الزوايا تلقائياً.');readQR(pc)}
-$('snap').addEventListener('click',()=>{const v=$('video');if(v.readyState<2)return msg('cameraStatus','شغّل الكاميرا أولاً');drawSource(v,v.videoWidth,v.videoHeight)});$('upload').addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/'))return msg('cornerStatus','اختر صورة');const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{drawSource(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u)};im.onerror=()=>{msg('cornerStatus','فشل فتح الصورة');URL.revokeObjectURL(u)};im.src=u});
-function pixelGray(data,width,x,y){const i=(Math.round(y)*width+Math.round(x))*4;return .299*data[i]+.587*data[i+1]+.114*data[i+2]}
-// Detect dense square-like dark connected components near all four page corners.
-function detectCorners(){const w=pc.width,h=pc.height,src=pctx.getImageData(0,0,w,h).data;const scale=Math.min(1,520/Math.max(w,h)),sw=Math.round(w*scale),sh=Math.round(h*scale),off=document.createElement('canvas');off.width=sw;off.height=sh;off.getContext('2d').drawImage(pc,0,0,sw,sh);const d=off.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data,used=new Uint8Array(sw*sh);let candidates=[];for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const idx=y*sw+x;if(used[idx])continue;used[idx]=1;const v=pixelGray(d,sw,x,y);if(v>76)continue;const queue=[idx];let ptr=0,n=0,sx=0,sy=0,minx=x,maxx=x,miny=y,maxy=y;while(ptr<queue.length){const z=queue[ptr++],zx=z%sw,zy=(z/sw)|0;n++;sx+=zx;sy+=zy;minx=Math.min(minx,zx);maxx=Math.max(maxx,zx);miny=Math.min(miny,zy);maxy=Math.max(maxy,zy);if(n>4500)break;for(const q of [z-1,z+1,z-sw,z+sw]){if(q<0||q>=sw*sh||used[q])continue;const qx=q%sw,qy=(q/sw)|0;if(Math.abs(qx-zx)+Math.abs(qy-zy)!==1)continue;used[q]=1;if(pixelGray(d,sw,qx,qy)<76)queue.push(q)}}const bw=maxx-minx+1,bh=maxy-miny+1;if(n>12&&n<2200&&bw>=4&&bh>=4&&Math.abs(bw-bh)/Math.max(bw,bh)<.42&&n/(bw*bh)>.72){candidates.push({x:sx/n/scale,y:sy/n/scale,score:n/(bw*bh),area:n})}}const zones=[[0,0],[1,0],[0,1],[1,1]],selected=[];for(const [zx,zy] of zones){const inZone=candidates.filter(c=>(zx?c.x>w*.55:c.x<w*.45)&&(zy?c.y>h*.56:c.y<h*.44));inZone.sort((a,b)=>{const ax=zx?(w-a.x)/w:a.x/w,ay=zy?(h-a.y)/h:a.y/h,bx=zx?(w-b.x)/w:b.x/w,by=zy?(h-b.y)/h:b.y/h;return ax+ay-bx-by});if(!inZone.length)return null;selected.push(inZone[0])}if(selected[1].x-selected[0].x<w*.35||selected[3].y-selected[1].y<h*.45)return null;return selected.map(c=>({x:c.x,y:c.y}))}
-function drawCorners(){if(!photoReady)return;const img=storedPhoto; pctx.putImageData(img,0,0);pctx.lineWidth=Math.max(2,pc.width/280);pctx.font=`bold ${Math.max(14,pc.width/25)}px Arial`;corners.forEach((p,i)=>{pctx.strokeStyle='#f43f5e';pctx.beginPath();pctx.arc(p.x,p.y,pc.width/70,0,Math.PI*2);pctx.stroke();pctx.fillStyle='#f43f5e';pctx.fillText(String(i+1),p.x+8,p.y-8)})}
-let storedPhoto=null;function savePhoto(){storedPhoto=pctx.getImageData(0,0,pc.width,pc.height)}
-$('auto').addEventListener('click',()=>{if(!photoReady)return msg('cornerStatus','التقط صورة أولاً');pctx.putImageData(storedPhoto,0,0);const found=detectCorners();if(!found)return msg('cornerStatus','لم أتعرف على المربعات الأربع بثقة. اختر تحديد العلامات يدوياً.');corners=found;drawCorners();$('rectify').disabled=false;msg('cornerStatus','تم اقتراح 4 علامات تلقائياً. افحص المواقع الحمراء: يجب أن تقع فوق المربعات السوداء، وإلا استخدم التحديد اليدوي.')});
-$('manual').addEventListener('click',()=>{if(!photoReady)return msg('cornerStatus','التقط صورة أولاً');cornerManual=true;corners=[];pctx.putImageData(storedPhoto,0,0);$('rectify').disabled=true;msg('cornerStatus','حدد مركز مربع أعلى اليسار، ثم أعلى اليمين، ثم أسفل اليسار، ثم أسفل اليمين. (0/4)')});
-function eventPoint(canvas,event){const b=canvas.getBoundingClientRect();return {x:(event.clientX-b.left)*canvas.width/b.width,y:(event.clientY-b.top)*canvas.height/b.height}}
-pc.addEventListener('click',event=>{if(!cornerManual||!photoReady)return;corners.push(eventPoint(pc,event));drawCorners();msg('cornerStatus',`علامات محددة: ${corners.length}/4`);if(corners.length===4){cornerManual=false;$('rectify').disabled=false;msg('cornerStatus','تم تحديد العلامات الأربع. يمكنك تصحيح المنظور.')}});
-// Linear solve homography that maps target coordinates to original source coordinates.
-function solve8(a,b){for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(a[r][i])>Math.abs(a[m][i]))m=r;if(Math.abs(a[m][i])<1e-9)throw Error('نقاط غير صالحة');[a[i],a[m]]=[a[m],a[i]];[b[i],b[m]]=[b[m],b[i]];let v=a[i][i];for(let j=i;j<8;j++)a[i][j]/=v;b[i]/=v;for(let r=0;r<8;r++){if(r===i)continue;v=a[r][i];for(let j=i;j<8;j++)a[r][j]-=v*a[i][j];b[r]-=v*b[i]}}return b}
-function homography(dst,src){let a=[],b=[];for(let i=0;i<4;i++){const x=dst[i].x,y=dst[i].y,u=src[i].x,v=src[i].y;a.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);a.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}return solve8(a,b)}
-$('rectify').addEventListener('click',()=>{if(corners.length!==4)return;try{const W=630,H=891,dst=[{x:21,y:21},{x:609,y:21},{x:21,y:870},{x:609,y:870}],h=homography(dst,corners),out=actx.createImageData(W,H),src=storedPhoto.data,sw=pc.width,sh=pc.height;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const den=h[6]*x+h[7]*y+1,sx=Math.round((h[0]*x+h[1]*y+h[2])/den),sy=Math.round((h[3]*x+h[4]*y+h[5])/den),di=(y*W+x)*4;if(sx>=0&&sy>=0&&sx<sw&&sy<sh){const si=(sy*sw+sx)*4;out.data[di]=src[si];out.data[di+1]=src[si+1];out.data[di+2]=src[si+2]}else out.data[di]=out.data[di+1]=out.data[di+2]=255;out.data[di+3]=255}actx.putImageData(out,0,0);rectified=true;centers=null;$('grid').disabled=false;$('manualGrid').disabled=false;$('analyze').disabled=true;msg('gridStatus','تم تصحيح المنظور تجريبياً. تأكد أن الورقة مستقيمة قبل كشف الدوائر.') }catch(e){msg('cornerStatus','تعذر تصحيح المنظور: '+e.message)}});
-function grayAt(d,x,y){if(x<0||x>=630||y<0||y>=891)return 255;const i=(Math.round(y)*630+Math.round(x))*4;return .299*d[i]+.587*d[i+1]+.114*d[i+2]}
-function ringScore(d,x,y,r){let dark=0,inside=0;for(let k=0;k<20;k++){const t=k*2*Math.PI/20;dark+=Math.max(0,170-grayAt(d,x+r*Math.cos(t),y+r*Math.sin(t)))/170;}for(let yy=-4;yy<=4;yy+=2)for(let xx=-4;xx<=4;xx+=2)inside+=Math.max(0,170-grayAt(d,x+xx,y+yy))/170;return dark/20-inside/25*.18}
-function autoGrid(){const d=actx.getImageData(0,0,630,891).data;let best={score:-1e10}; // CSS A4 printing: expected centers around x=72,102,132,162 mm; 15 mm row step.
-for(let y0=95;y0<=145;y0+=2)for(let x0=68;x0<=76;x0+=2)for(let dx=28;dx<=32;dx+=2){let score=0;for(let q=0;q<10;q++)for(let c=0;c<4;c++)score+=ringScore(d,(x0+c*dx)*3,(y0+q*15)*3,13.5);if(score>best.score)best={score,y0,x0,dx}}if(best.score<4.2)return null;const out=[];for(let q=0;q<10;q++){const row=[];for(let c=0;c<4;c++)row.push({x:(best.x0+c*best.dx)*3,y:(best.y0+q*15)*3});out.push(row)}return {out,score:best.score}}
-$('grid').addEventListener('click',()=>{if(!rectified)return;const found=autoGrid();if(!found)return msg('gridStatus','لم أجد شبكة دوائر موثوقة. استخدم معايرة الدوائر يدوياً.');centers=found.out;$('analyze').disabled=false;msg('gridStatus','تم اكتشاف شبكة مرشحة تلقائياً (قوة المطابقة '+found.score.toFixed(1)+'). افحص مراكز الدوائر ثم اضغط تحليل 40 دائرة.');showCenters()});
-const backup=document.createElement('canvas');backup.width=630;backup.height=891;function showCenters(){backup.getContext('2d').drawImage(ac,0,0);const cx=actx;cx.strokeStyle='#e11d48';cx.lineWidth=2;for(const row of centers)for(const p of row){cx.beginPath();cx.arc(p.x,p.y,10,0,7);cx.stroke()}}
-$('manualGrid').addEventListener('click',()=>{if(!rectified)return;gridManual=true;gridPts=[];centers=null;$('analyze').disabled=true;actx.drawImage(backup.width?backup:ac,0,0);msg('gridStatus','اضغط Q1-A ثم Q1-D ثم Q10-A ثم Q10-D (0/4)')});
-ac.addEventListener('click',e=>{if(!gridManual)return;gridPts.push(eventPoint(ac,e));msg('gridStatus',`تم تحديد ${gridPts.length}/4 من نقاط الدوائر`);if(gridPts.length===4){gridManual=false;centers=[];for(let q=0;q<10;q++){const row=[];for(let c=0;c<4;c++){const t=q/9,u=c/3;const top={x:gridPts[0].x*(1-u)+gridPts[1].x*u,y:gridPts[0].y*(1-u)+gridPts[1].y*u},bot={x:gridPts[2].x*(1-u)+gridPts[3].x*u,y:gridPts[2].y*(1-u)+gridPts[3].y*u};row.push({x:top.x*(1-t)+bot.x*t,y:top.y*(1-t)+bot.y*t})}centers.push(row)}$('analyze').disabled=false;msg('gridStatus','تمت معايرة الدوائر يدوياً، اضغط تحليل 40 دائرة.');showCenters()}});
-function fillRatio(d,x,y){let count=0,dark=0;for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){if(dx*dx+dy*dy>49)continue;count++;if(grayAt(d,x+dx,y+dy)<145)dark++}return dark/Math.max(1,count)}
-$('analyze').addEventListener('click',()=>{if(!centers)return;const d=backup.getContext('2d').getImageData(0,0,630,891).data;answers=[];let unsure=0;for(const row of centers){const ratios=row.map(p=>fillRatio(d,p.x,p.y)),idx=[0,1,2,3].sort((a,b)=>ratios[b]-ratios[a]);let v='-';if(ratios[idx[0]]>.32){if(ratios[idx[1]]>.27||ratios[idx[0]]-ratios[idx[1]]<.14){v='?';unsure++}else v='ABCD'[idx[0]]}answers.push(v)}renderAnswers();msg('summary',`تم تحليل 40 دائرة تجريبياً. الحالات غير المؤكدة: ${unsure}. الرجاء مراجعة جميع الإجابات قبل اعتماد أي نتيجة.`);$('export').disabled=false});
-function renderAnswers(){const r=$('results');r.replaceChildren();answers.forEach((ans,i)=>{const b=document.createElement('div');b.className='res';const label=document.createElement('label');label.textContent='السؤال '+(i+1)+' | قراءة أولية: '+(ans==='-'?'فارغ':ans==='?'?'غير مؤكدة':ans);const s=document.createElement('select');for(const [v,t] of [['-','فارغ'],['A','A'],['B','B'],['C','C'],['D','D'],['?','غير مؤكدة']]){const o=new Option(t,v);s.add(o)}s.value=ans;s.addEventListener('change',()=>{answers[i]=s.value});b.append(label,s);r.append(b)})}
-$('export').addEventListener('click',()=>{if(answers.length!==10)return;const lines=['Question,Answer',...answers.map((a,i)=>`${i+1},${a}`)];const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='omr_v3_trial.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-// Stash unannotated aligned image after perspective rectification.
-const oldOnclick=$('rectify').onclick; // no-op; explicit event handler below captures the clean aligned image
-$('rectify').addEventListener('click',()=>{if(rectified)backup.getContext('2d').drawImage(ac,0,0)});
-const originalDraw=drawSource; // immutable photo pixels for annotation restoration
-
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const photo = $('photo'), aligned = $('aligned');
+const pctx = photo.getContext('2d',{willReadFrequently:true});
+const actx = aligned.getContext('2d',{willReadFrequently:true});
+const clean = document.createElement('canvas'); clean.width=630; clean.height=891;
+const cctx = clean.getContext('2d',{willReadFrequently:true});
+let stream=null, detector=null, timer=null, qrBusy=false, lastQr='';
+let sourcePixels=null, photoReady=false, corners=[], selectingCorners=false, rectified=false;
+let selectingGrid=false, gridPoints=[], centers=null, answers=[];
+const say=(id,text)=>{$(id).textContent=text;};
+function beep(){
+  try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    const context=new A();context.resume();
+    [0,.19].forEach(delay=>{const o=context.createOscillator(),g=context.createGain(),t=context.currentTime+delay;
+      o.frequency.value=880;o.type='sine';g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.17,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.12);
+      o.connect(g);g.connect(context.destination);o.start(t);o.stop(t+.13);
+    });setTimeout(()=>context.close().catch(()=>{}),800);
+  }catch(e){}
+}
+$('sound').addEventListener('click',beep);
+async function readQr(src){if(!detector||qrBusy)return;qrBusy=true;
+  try{for(const item of await detector.detect(src)){
+    if(item.rawValue?.startsWith('OMR1|')&&item.rawValue!==lastQr){
+      lastQr=item.rawValue; say('qr','OMR1 | الامتحان: '+(lastQr.split('|')[1]||'?'));beep();break;
+    }
+  }}catch(e){}finally{qrBusy=false;}
+}
+$('start').addEventListener('click',async()=>{
+ try{if(stream)return;if(!navigator.mediaDevices?.getUserMedia)throw Error('المتصفح لا يدعم الكاميرا في هذه الصفحة');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});
+  $('video').srcObject=stream;await $('video').play();say('cameraStatus','الكاميرا تعمل.');
+  if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']});}catch(e){detector=null;}}
+  if(!detector)say('cameraStatus','الكاميرا تعمل ولكن قراءة QR المباشرة غير مدعومة هنا.');
+  timer=setInterval(()=>{if($('video').readyState>=2)readQr($('video'));},650);
+ }catch(e){say('cameraStatus','تعذر تشغيل الكاميرا: '+e.message);}
+});
+$('stop').addEventListener('click',()=>{
+ if(timer)clearInterval(timer);timer=null;
+ if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;
+ $('video').srcObject=null;say('cameraStatus','الكاميرا متوقفة.');
+});
+function resetProcessing(){
+ corners=[];selectingCorners=false;rectified=false;centers=null;selectingGrid=false;gridPoints=[];answers=[];
+ for(const id of ['rectify','grid','manualGrid','analyze','export'])$(id).disabled=true;
+ $('results').textContent='لا توجد قراءة بعد.';say('summary','لا توجد نتائج محفوظة.');say('gridStatus','بانتظار تصحيح منظور الورقة.');
+ actx.clearRect(0,0,aligned.width,aligned.height);cctx.clearRect(0,0,clean.width,clean.height);
+}
+function drawSource(img,w,h){
+ if(!(w>0&&h>0))throw Error('أبعاد الصورة غير صالحة');
+ const scale=Math.min(1,900/w,1250/h);photo.width=Math.max(1,Math.round(w*scale));photo.height=Math.max(1,Math.round(h*scale));
+ pctx.drawImage(img,0,0,photo.width,photo.height);
+ sourcePixels=pctx.getImageData(0,0,photo.width,photo.height);photoReady=true;resetProcessing();
+ say('cornerStatus','تم تحميل الصورة. جرّب تحديد المربعات السوداء الأربعة.');readQr(photo);
+}
+$('snap').addEventListener('click',()=>{const v=$('video');if(v.readyState<2)return say('cameraStatus','شغّل الكاميرا أولاً');drawSource(v,v.videoWidth,v.videoHeight);});
+$('upload').addEventListener('change',e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ if(!file.type.startsWith('image/'))return say('cornerStatus','اختر ملف صورة PNG أو JPG.');
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{try{drawSource(im,im.naturalWidth,im.naturalHeight);}catch(err){say('cornerStatus','تعذر تجهيز الصورة: '+err.message);}finally{URL.revokeObjectURL(url);}};
+ im.onerror=()=>{say('cornerStatus','فشل فتح الصورة.');URL.revokeObjectURL(url);};im.src=url;
+});
+function point(canvas,event){const b=canvas.getBoundingClientRect();return{x:(event.clientX-b.left)*canvas.width/b.width,y:(event.clientY-b.top)*canvas.height/b.height};}
+function gray(data,w,x,y){const i=(y*w+x)*4;return .299*data[i]+.587*data[i+1]+.114*data[i+2];}
+function restorePhoto(){if(sourcePixels)pctx.putImageData(sourcePixels,0,0);}
+function drawCorners(){restorePhoto();pctx.strokeStyle='#ef2354';pctx.fillStyle='#ef2354';pctx.lineWidth=Math.max(2,photo.width/280);pctx.font=`bold ${Math.max(15,photo.width/25)}px Arial`;
+ corners.forEach((p,i)=>{pctx.beginPath();pctx.arc(p.x,p.y,Math.max(7,photo.width/70),0,2*Math.PI);pctx.stroke();pctx.fillText(String(i+1),p.x+8,p.y-8);});
+}
+// Detect dense roughly square components in the four corners of the image.
+function detectCorners(){
+ const w=photo.width,h=photo.height,scale=Math.min(1,520/Math.max(w,h));
+ const sw=Math.max(1,Math.round(w*scale)),sh=Math.max(1,Math.round(h*scale));
+ const tmp=document.createElement('canvas');tmp.width=sw;tmp.height=sh;const tx=tmp.getContext('2d',{willReadFrequently:true});
+ tx.drawImage(photo,0,0,sw,sh);const data=tx.getImageData(0,0,sw,sh).data,used=new Uint8Array(sw*sh),candidates=[];
+ for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+  const idx=y*sw+x;if(used[idx])continue;used[idx]=1;if(gray(data,sw,x,y)>76)continue;
+  let queue=[idx],head=0,count=0,sumX=0,sumY=0,minX=x,maxX=x,minY=y,maxY=y;
+  while(head<queue.length){const z=queue[head++],zx=z%sw,zy=(z/sw)|0;count++;sumX+=zx;sumY+=zy;
+   minX=Math.min(minX,zx);maxX=Math.max(maxX,zx);minY=Math.min(minY,zy);maxY=Math.max(maxY,zy);
+   if(count>2200)break;
+   for(const n of [z-1,z+1,z-sw,z+sw]){
+    if(n<0||n>=sw*sh||used[n])continue;
+    const nx=n%sw,ny=(n/sw)|0;if(Math.abs(nx-zx)+Math.abs(ny-zy)!==1)continue;
+    used[n]=1;if(gray(data,sw,nx,ny)<76)queue.push(n);
+   }
+  }
+  const bw=maxX-minX+1,bh=maxY-minY+1;
+  if(count>=12&&count<2200&&bw>=4&&bh>=4&&Math.abs(bw-bh)/Math.max(bw,bh)<.42&&count/(bw*bh)>.7){
+    candidates.push({x:sumX/count/scale,y:sumY/count/scale});
+  }
+ }
+ const selected=[];
+ for(const [zx,zy] of [[0,0],[1,0],[0,1],[1,1]]){
+  const group=candidates.filter(p=>(zx?p.x>w*.55:p.x<w*.45)&&(zy?p.y>h*.55:p.y<h*.45));
+  group.sort((a,b)=>((zx?(w-a.x):a.x)/w+(zy?(h-a.y):a.y)/h)-((zx?(w-b.x):b.x)/w+(zy?(h-b.y):b.y)/h));
+  if(!group.length)return null;selected.push(group[0]);
+ }
+ if(!validCorners(selected,w,h))return null;return selected;
+}
+function validCorners(p,w,h){
+ if(!Array.isArray(p)||p.length!==4||p.some(v=>!Number.isFinite(v.x)||!Number.isFinite(v.y)))return false;
+ // Reject swapped, crossed or implausibly close calibration points.
+ const [tl,tr,bl,br]=p;
+ const extent=Math.min(tr.x-tl.x,br.x-bl.x);
+ const height=Math.min(bl.y-tl.y,br.y-tr.y);
+ const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+ return extent>w*.3&&height>h*.35&&cross(tl,tr,bl)>0&&cross(tr,br,bl)>0;
+}
+$('auto').addEventListener('click',()=>{
+ if(!photoReady)return say('cornerStatus','اختر صورة أولاً');restorePhoto();
+ const found=detectCorners();if(!found){$('rectify').disabled=true;return say('cornerStatus','تعذر اكتشاف أربع علامات موثوقة. استخدم الاختيار اليدوي.');}
+ corners=found;selectingCorners=false;drawCorners();$('rectify').disabled=false;
+ say('cornerStatus','تم اقتراح علامات باللون الأحمر. تأكد أنها على المربعات السوداء قبل التصحيح.');
+});
+$('manual').addEventListener('click',()=>{if(!photoReady)return say('cornerStatus','اختر صورة أولاً');
+ corners=[];selectingCorners=true;restorePhoto();$('rectify').disabled=true;say('cornerStatus','اضغط أعلى يسار، أعلى يمين، أسفل يسار، أسفل يمين (0/4).');
+});
+photo.addEventListener('click',e=>{
+ if(!selectingCorners||!photoReady)return;corners.push(point(photo,e));drawCorners();
+ if(corners.length===4){selectingCorners=false;
+  if(!validCorners(corners,photo.width,photo.height)){corners=[];restorePhoto();say('cornerStatus','ترتيب أو مواقع النقاط غير صحيحة. أعد التحديد.');return;}
+  $('rectify').disabled=false;say('cornerStatus','تم تحديد العلامات الأربع. تحقق من مواقع الأرقام 1 إلى 4 ثم صحح المنظور.');
+ }else say('cornerStatus',`النقاط المحددة: ${corners.length}/4`);
+});
+function solve8(a,b){
+ for(let i=0;i<8;i++){
+  let pivot=i;for(let r=i+1;r<8;r++)if(Math.abs(a[r][i])>Math.abs(a[pivot][i]))pivot=r;
+  if(Math.abs(a[pivot][i])<1e-9)throw Error('نقاط غير صالحة');
+  [a[i],a[pivot]]=[a[pivot],a[i]];[b[i],b[pivot]]=[b[pivot],b[i]];
+  const v=a[i][i];for(let j=i;j<8;j++)a[i][j]/=v;b[i]/=v;
+  for(let r=0;r<8;r++){if(r===i)continue;const f=a[r][i];for(let j=i;j<8;j++)a[r][j]-=f*a[i][j];b[r]-=f*b[i];}
+ }return b;
+}
+function homography(dst,src){const a=[],b=[];
+ for(let i=0;i<4;i++){
+  const{x,y}=dst[i],{x:u,y:v}=src[i];
+  a.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+  a.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);
+ }return solve8(a,b);
+}
+$('rectify').addEventListener('click',()=>{
+ if(!photoReady||!validCorners(corners,photo.width,photo.height))return say('cornerStatus','حدد أربع علامات صحيحة أولاً.');
+ try{
+  const W=630,H=891,dst=[{x:21,y:21},{x:609,y:21},{x:21,y:870},{x:609,y:870}];
+  const h=homography(dst,corners),out=actx.createImageData(W,H),src=sourcePixels.data,sw=photo.width,sh=photo.height;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const den=h[6]*x+h[7]*y+1,di=4*(y*W+x);
+   const sx=Math.round((h[0]*x+h[1]*y+h[2])/den),sy=Math.round((h[3]*x+h[4]*y+h[5])/den);
+   if(sx>=0&&sx<sw&&sy>=0&&sy<sh){const si=4*(sy*sw+sx);for(let c=0;c<3;c++)out.data[di+c]=src[si+c];}
+   else{out.data[di]=255;out.data[di+1]=255;out.data[di+2]=255;}
+   out.data[di+3]=255;
+  }
+  actx.putImageData(out,0,0);
+  cctx.clearRect(0,0,W,H);cctx.drawImage(aligned,0,0); // Single clean copy, never overwritten by red circles.
+  rectified=true;centers=null;selectingGrid=false;gridPoints=[];answers=[];
+  $('grid').disabled=false;$('manualGrid').disabled=false;$('analyze').disabled=true;$('export').disabled=true;
+  $('results').textContent='لا توجد قراءة بعد.';
+  say('gridStatus','تم التصحيح الهندسي. افحص أولاً أن الورقة كاملة وليست مشوهة.');
+ }catch(e){rectified=false;say('cornerStatus','فشل تصحيح المنظور: '+e.message);}
+});
+function grayAt(d,x,y){x=Math.round(x);y=Math.round(y);if(x<0||x>=630||y<0||y>=891)return 255;return gray(d,630,x,y);}
+function ringScore(d,x,y,r){let ring=0,inside=0;
+ for(let k=0;k<20;k++){const t=k*2*Math.PI/20;ring+=Math.max(0,170-grayAt(d,x+r*Math.cos(t),y+r*Math.sin(t)))/170;}
+ for(let yy=-4;yy<=4;yy+=2)for(let xx=-4;xx<=4;xx+=2)inside+=Math.max(0,170-grayAt(d,x+xx,y+yy))/170;
+ return ring/20-inside/25*.18;
+}
+function autoGrid(){
+ const data=cctx.getImageData(0,0,630,891).data;
+ // Search near expected coordinates of the existing OMR-A4 CSS layout.
+ let best={score:-Infinity};
+ for(let y0=95;y0<=145;y0+=2)for(let x0=68;x0<=76;x0+=2)for(let dx=28;dx<=32;dx+=2){
+  let score=0;for(let q=0;q<10;q++)for(let c=0;c<4;c++)score+=ringScore(data,(x0+c*dx)*3,(y0+q*15)*3,13.5);
+  if(score>best.score)best={score,y0,x0,dx};
+ }
+ if(best.score<4.2)return null;
+ return {score:best.score,points:Array.from({length:10},(_,q)=>Array.from({length:4},(_,c)=>({x:(best.x0+c*best.dx)*3,y:(best.y0+q*15)*3})))};
+}
+function displayCenters(){if(!centers)return;
+ actx.clearRect(0,0,630,891);actx.drawImage(clean,0,0);
+ actx.strokeStyle='#e11d48';actx.lineWidth=2;
+ for(const row of centers)for(const p of row){actx.beginPath();actx.arc(p.x,p.y,10,0,Math.PI*2);actx.stroke();}
+}
+$('grid').addEventListener('click',()=>{
+ if(!rectified)return;
+ const found=autoGrid();if(!found){$('analyze').disabled=true;return say('gridStatus','لم أجد الشبكة بثقة. استخدم المعايرة اليدوية.');}
+ centers=found.points;selectingGrid=false;$('analyze').disabled=false;displayCenters();
+ say('gridStatus','شبكة مقترحة (درجة مطابقة '+found.score.toFixed(1)+'). لا تحلل قبل التأكد أن جميع الدوائر الحمراء في المراكز الصحيحة.');
+});
+$('manualGrid').addEventListener('click',()=>{
+ if(!rectified)return;selectingGrid=true;gridPoints=[];centers=null;$('analyze').disabled=true;
+ actx.clearRect(0,0,630,891);actx.drawImage(clean,0,0);
+ say('gridStatus','المس مركز Q1-A ثم Q1-D ثم Q10-A ثم Q10-D (0/4).');
+});
+aligned.addEventListener('click',e=>{
+ if(!selectingGrid)return;
+ gridPoints.push(point(aligned,e));
+ if(gridPoints.length<4){say('gridStatus',`تم تحديد ${gridPoints.length}/4`);return;}
+ selectingGrid=false;
+ if(gridPoints[1].x<=gridPoints[0].x||gridPoints[3].x<=gridPoints[2].x||gridPoints[2].y<=gridPoints[0].y){
+  gridPoints=[];return say('gridStatus','الترتيب غير صحيح. أعد «معايرة الدوائر يدوياً» وروّح من A إلى D.');
+ }
+ centers=Array.from({length:10},(_,q)=>Array.from({length:4},(_,c)=>{
+  const t=q/9,u=c/3;
+  const top={x:gridPoints[0].x*(1-u)+gridPoints[1].x*u,y:gridPoints[0].y*(1-u)+gridPoints[1].y*u};
+  const bottom={x:gridPoints[2].x*(1-u)+gridPoints[3].x*u,y:gridPoints[2].y*(1-u)+gridPoints[3].y*u};
+  return{x:top.x*(1-t)+bottom.x*t,y:top.y*(1-t)+bottom.y*t};
+ }));
+ $('analyze').disabled=false;displayCenters();say('gridStatus','اكتملت معايرة الدوائر، تأكد من مواقع العلامات الحمراء قبل التحليل.');
+});
+function fillRatio(d,x,y){let total=0,dark=0;
+ for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){
+  if(dx*dx+dy*dy>49)continue;total++;if(grayAt(d,x+dx,y+dy)<145)dark++;
+ }return dark/Math.max(1,total);
+}
+$('analyze').addEventListener('click',()=>{
+ if(!rectified||!centers)return;
+ const data=cctx.getImageData(0,0,630,891).data;answers=[];let unsure=0;
+ for(const row of centers){
+  const ratios=row.map(p=>fillRatio(data,p.x,p.y));
+  const indices=[0,1,2,3].sort((a,b)=>ratios[b]-ratios[a]);
+  let result='-';
+  if(ratios[indices[0]]>.32){
+   if(ratios[indices[1]]>.27||ratios[indices[0]]-ratios[indices[1]]<.14){result='?';unsure++;}
+   else result='ABCD'[indices[0]];
+  }
+  answers.push(result);
+ }
+ renderAnswers();say('summary',`تم تحليل 40 دائرة تجريبياً. إجابات غير مؤكدة: ${unsure}. راجع كل نتيجة قبل الاعتماد.`);
+ $('export').disabled=false;
+});
+function renderAnswers(){const area=$('results');area.replaceChildren();
+ answers.forEach((value,i)=>{
+  const box=document.createElement('div');box.className='res';
+  const label=document.createElement('label');label.textContent=`السؤال ${i+1} | قراءة أولية: ${value==='-'?'فارغ':value==='?'?'غير مؤكدة':value}`;
+  const select=document.createElement('select');
+  [['-','فارغ'],['A','A'],['B','B'],['C','C'],['D','D'],['?','غير مؤكدة']].forEach(([v,t])=>select.add(new Option(t,v)));
+  select.value=value;select.addEventListener('change',()=>{answers[i]=select.value;});
+  box.append(label,select);area.append(box);
+ });
+}
+$('export').addEventListener('click',()=>{
+ if(answers.length!==10)return;
+ const text='\uFEFF'+['Question,Answer',...answers.map((a,i)=>`${i+1},${a}`)].join('\r\n');
+ const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='omr_v3_fixed_trial.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 })();
-</script></body></html>
+</script>
+</body>
+</html>
